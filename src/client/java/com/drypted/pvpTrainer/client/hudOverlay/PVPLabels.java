@@ -3,12 +3,16 @@ package com.drypted.pvpTrainer.client.hudOverlay;
 import com.drypted.pvpTrainer.client.config.ModConfig;
 import com.drypted.pvpTrainer.client.utils.Color;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Player;
-import org.lwjgl.glfw.GLFW;
+//? if <26.3 {
+/*import org.lwjgl.glfw.GLFW;
+*///?} else {
+import org.lwjgl.sdl.SDLMouse;
+import java.nio.FloatBuffer;
+//?}
 
 import java.util.EnumMap;
 
@@ -37,25 +41,33 @@ public final class PVPLabels
     public static void tick(Minecraft client)
     {
         // poll current key once every tick
+//? if >=1.21.9 {
         long window = client.getWindow().handle();
+//?} else {
+        /*long window = client.getWindow().getWindow();
+*///?}
         refreshLastKey(window);
 
         LocalPlayer player = client.player;
         if (player == null) return;
 
-        moveState = //
+        moveState = // 
                 player.isCrouching() ? "Sneaking" : // else
                         player.isSprinting() ? "Sprinting" : "";
     }
 
-    public static void render(GuiGraphics context, DeltaTracker tickCounter)
+    public static void render(GuiGraphicsExtractor context)
     {
         // if disabled; RETURN
         if (!CONFIG.enableHud) return;
 
         // if F1 pressed; RETURN
         Minecraft client = Minecraft.getInstance();
-        if (client.options.hideGui) return;
+//? if >=26.2 {
+        if (client.gui.hud.isHidden()) return;
+//?} else {
+        /*if (client.options.hideGui) return;
+*///?}
 
         // player null check
         Player player = client.player;
@@ -90,7 +102,35 @@ public final class PVPLabels
 
     private static void refreshLastKey(long window)
     {
-        // Keyboard Buttons
+//? if >=26.3 {
+        // Keyboard Buttons (SDL scancodes)
+        for (int key = 4; key < 512; key++)
+        {
+            if (InputConstants.isKeyDown(key))
+            {
+                InputConstants.Key mcKey = InputConstants.Type.KEYBOARD.getOrCreate(key);
+                lastPressedKey = mcKey.getDisplayName().getString();
+                return;
+            }
+        }
+
+        // Check mouse buttons
+        if (CONFIG.detectMouseButtons)
+        {
+            int state = SDLMouse.SDL_GetMouseState((FloatBuffer) null, (FloatBuffer) null);
+            for (int button = 1; button <= 5; button++)
+            {
+                if ((state & (1 << (button - 1))) != 0)
+                {
+                    lastPressedKey = "Mouse " + (button - 1);
+                    return;
+                }
+            }
+        }
+
+        lastPressedKey = "";
+//?} else {
+        /*// Keyboard Buttons
         for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++)
         {
             if (GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS)
@@ -115,6 +155,7 @@ public final class PVPLabels
         }
 
         lastPressedKey = "";
+*///?}
     }
 
     private static String getPitchText(float pitch)
@@ -138,7 +179,7 @@ public final class PVPLabels
         }
     }
 
-    private static void drawLabel(GuiGraphics context, String text, ModConfig.LabelConfig labelConfig)
+    private static void drawLabel(GuiGraphicsExtractor context, String text, ModConfig.LabelConfig labelConfig)
     {
         int offset = labelsStackOffset.getOrDefault(labelConfig.corner, 0);
 
@@ -200,7 +241,7 @@ public final class PVPLabels
         labelsStackOffset.put(labelConfig.corner, offset + boxHeight + labelConfig.stackGap);
     }
 
-    private static void drawHotbar(GuiGraphics context)
+    private static void drawHotbar(GuiGraphicsExtractor context)
     {
         int hotbarX = (GetScreenW() - HOTBAR_WIDTH) / 2;
         int hotbarY = GetScreenH() - HOTBAR_HEIGHT;

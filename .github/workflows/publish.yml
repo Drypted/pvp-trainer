@@ -1,0 +1,97 @@
+name: publish
+on:
+  workflow_dispatch:
+    inputs:
+      type:
+        description: Release type
+        type: choice
+        options: [release, beta, alpha]
+        default: release
+      dry_run:
+        description: Dry run (do not upload)
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft:
+          - "1.20"
+          - "1.20.1"
+          - "1.20.2"
+          - "1.20.3"
+          - "1.20.4"
+          - "1.20.5"
+          - "1.20.6"
+          - "1.21"
+          - "1.21.1"
+          - "1.21.2"
+          - "1.21.3"
+          - "1.21.4"
+          - "1.21.5"
+          - "1.21.6"
+          - "1.21.7"
+          - "1.21.8"
+          - "1.21.9"
+          - "1.21.10"
+          - "1.21.11"
+          - "26.1"
+          - "26.1.1"
+          - "26.1.2"
+          - "26.2"
+          - "26.3"
+          - "26.4"
+          - "26.4.1"
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+      - name: setup jdk
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - name: setup gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build
+        run: ./gradlew :${{ matrix.minecraft }}:buildAndCollect
+      - name: capture build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pvp-trainer-${{ matrix.minecraft }}
+          path: build/libs/${{ matrix.minecraft }}/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: arrange jars
+        shell: bash
+        run: |
+          mkdir -p build/libs
+          for dir in artifacts/pvp-trainer-*; do
+            name="${dir#artifacts/pvp-trainer-}"
+            mkdir -p "build/libs/$name"
+            cp "$dir"/* "build/libs/$name/"
+          done
+      - name: publish
+        run: node scripts/publish.mjs --type ${{ inputs.type }} ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}

@@ -13,8 +13,21 @@ When I changed my keybinds, it was tough for me to get used to those keybinds. I
 
 ## Supported Versions
 
+Multi-version builds are powered by [Stonecutter](https://stonecutter.kikugie.dev/). A separate jar is built for every version below.
+
 | Minecraft Version | Supported |
 | :---------------: | :-------: |
+|      1.20         |     ✅    |
+|      1.20.1       |     ✅    |
+|      1.20.2       |     ✅    |
+|      1.20.3       |     ✅    |
+|      1.20.4       |     ✅    |
+|      1.20.5       |     ✅    |
+|      1.20.6       |     ✅    |
+|      1.21         |     ✅    |
+|      1.21.1       |     ✅    |
+|      1.21.2       |     ✅    |
+|      1.21.3       |     ✅    |
 |      1.21.4       |     ✅    |
 |      1.21.5       |     ✅    |
 |      1.21.6       |     ✅    |
@@ -23,6 +36,13 @@ When I changed my keybinds, it was tough for me to get used to those keybinds. I
 |      1.21.9       |     ✅    |
 |      1.21.10      |     ✅    |
 |      1.21.11      |     ✅    |
+|      26.1         |     ✅    |
+|      26.1.1       |     ✅    |
+|      26.1.2       |     ✅    |
+|      26.2         |     ✅    |
+|      26.3         |     ✅    |
+|      26.4         |     ✅    |
+|      26.4.1       |     ✅    |
 
 ## Features
 
@@ -43,7 +63,7 @@ When I changed my keybinds, it was tough for me to get used to those keybinds. I
   - `BOTTOM_RIGHT`
   - `ABOVE_HOTBAR`
 
-## Upcoming Features (Hopefully, no promises ;)
+## Upcoming Features (Hopefully, no promises ;) )
 
 - A way to visualize attribute swapping
 - Show type of hit (Sprint, Sweep, Crit, Smash, Jab, Charge etc)
@@ -57,3 +77,30 @@ Following settings can be configured:
 - Customize text color, background color, and opacity
 - Enable or disable mouse button detection
 - Toggle hotbar keybind display
+
+## Building
+
+The project uses Stonecutter with one Gradle subproject per supported Minecraft version.
+
+```bash
+# Build every version
+./gradlew buildAndCollect
+
+# Build a single version (example)
+./gradlew :26.4.1:buildAndCollect
+
+# Switch the active version in src/ for IDE development
+./gradlew "Set active project to 26.4.1"
+```
+
+Built jars are placed in `build/libs/<minecraft-version>/`.
+
+### Publishing
+
+To publish every built jar to Modrinth and CurseForge:
+
+```bash
+node scripts/publish.mjs --modrinth <MODRINTH_TOKEN> --curseforge <CURSEFORGE_TOKEN>
+```
+
+The tokens can also be provided through the `MODRINTH_TOKEN` and `CURSEFORGE_TOKEN` environment variables. Use `--dry-run` to preview, `--only <version>` to publish a single version, and `--type beta|alpha` to change the release channel. GitHub Actions workflow `.github/workflows/publish.yml` runs the same script using repository secrets.

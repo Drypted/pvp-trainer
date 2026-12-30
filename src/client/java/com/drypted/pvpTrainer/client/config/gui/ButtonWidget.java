@@ -5,10 +5,12 @@ import com.drypted.pvpTrainer.client.utils.Color;
 import com.drypted.pvpTrainer.client.utils.Colors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+//? if >=1.21.9 {
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
 import net.minecraft.network.chat.Component;
 
 import java.util.function.BiConsumer;
@@ -34,7 +36,7 @@ public class ButtonWidget extends AbstractWidget
     private float scale;
 
     // callback
-    private BiConsumer<MouseButtonEvent, Boolean> onClickCallback = (e, pressed) -> {
+    private BiConsumer<MouseClick, Boolean> onClickCallback = (e, pressed) -> {
     };
 
     public ButtonWidget(int x, int y, int padding, boolean isRounded, String text, int outlineThickness, Color backgroundColor, Color textColor, Color hoverColor, Color clickColor, float scale)
@@ -57,8 +59,27 @@ public class ButtonWidget extends AbstractWidget
         this.height = textH + (padding * 2);
     }
 
+//? if >=26.4 {
     @Override
-    protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta)
+    public void extractWidgetRenderState(GuiGraphicsExtractor g)
+    {
+        renderButton(g);
+    }
+//?} else if >=26.1 {
+    /*@Override
+    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta)
+    {
+        renderButton(g);
+    }
+*///?} else {
+    /*@Override
+    public void renderWidget(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta)
+    {
+        renderButton(g);
+    }
+*///?}
+
+    private void renderButton(GuiGraphicsExtractor g)
     {
         textColor.makeOpaque();
 
@@ -105,41 +126,52 @@ public class ButtonWidget extends AbstractWidget
             textY = getY() + padding;
         }
 
-        // Scaled text
-        // g.drawString(FONT, text, textX, textY, textColor.asInt(), false);
-        g.drawString(FONT, text, textX, textY, this.pressed ? clickColor.asInt() : textColor.asInt(), false);
+        com.drypted.pvpTrainer.client.utils.GuiCompat.drawText(g, FONT, text, textX, textY, this.pressed ? clickColor.asInt() : textColor.asInt(), false);
+    }
+
+//? if >=1.21.9 {
+    @Override
+    public void onClick(MouseButtonEvent mouseButtonEvent, boolean doubleClick)
+    {
+        handleClick();
     }
 
     @Override
-    public void onClick(MouseButtonEvent mouseButtonEvent, boolean doubleClick)
+    public void onRelease(MouseButtonEvent mouseButtonEvent)
+    {
+        handleRelease(new MouseClick(mouseButtonEvent.x(), mouseButtonEvent.y(), mouseButtonEvent.button()));
+    }
+//?} else {
+    /*@Override
+    public void onClick(double mouseX, double mouseY)
+    {
+        handleClick();
+    }
+
+    @Override
+    public void onRelease(double mouseX, double mouseY)
+    {
+        handleRelease(new MouseClick(mouseX, mouseY, 0));
+    }
+*///?}
+
+    private void handleClick()
     {
         if (isToggleButton) this.pressed = !this.pressed;
         else this.pressed = true;
         PvpTrainerClient.LOGGER.info("Clicked Button: " + this.text);
     }
 
-    @Override
-    public void onRelease(MouseButtonEvent mouseButtonEvent)
+    private void handleRelease(MouseClick mouse)
     {
         if (!isToggleButton) this.pressed = false;
-        if (isMouseInButton(mouseButtonEvent)) onClickCallback.accept(mouseButtonEvent, pressed);
+        if (isMouseInButton(mouse)) onClickCallback.accept(mouse, pressed);
     }
 
-    private boolean isMouseInButton(MouseButtonEvent mouse)
+    private boolean isMouseInButton(MouseClick mouse)
     {
-        // mouseX = mouse.x();
-        // mouseY = mouse.y();
-
-        // startX = this.getX();
-        // startY = this.getY();
-        // endX   = this.getRight();
-        // endY   = this.getBottom();
-
-        // return (mouseX >= startX && mouseX <= endX) // x axis check
-        //         && (mouseY >= startY && mouse.y() <= endY); // y axis check
-
-        return (mouse.x() >= this.getX() && mouse.x() <= this.getRight()) // x axis check
-                && (mouse.y() >= this.getY() && mouse.y() <= this.getBottom()); // y axis check
+        return (mouse.x() >= this.getX() && mouse.x() <= this.getX() + this.getWidth()) // x axis check
+                && (mouse.y() >= this.getY() && mouse.y() <= this.getY() + this.getHeight()); // y axis check
     }
 
     @Override
@@ -149,7 +181,7 @@ public class ButtonWidget extends AbstractWidget
 
     // GETTERS & SETTERS --------------------------------------------------------------------------
 
-    public void setOnClick(BiConsumer<MouseButtonEvent, Boolean> onClickCallback)
+    public void setOnClick(BiConsumer<MouseClick, Boolean> onClickCallback)
     {
         this.onClickCallback = onClickCallback;
     }
@@ -187,6 +219,11 @@ public class ButtonWidget extends AbstractWidget
     public void setText(String text)
     {
         this.text = text;
+    }
+
+    public void setButtonHeight(int height)
+    {
+        this.height = height;
     }
 
     public Color getOutlineColor()
@@ -293,7 +330,7 @@ public class ButtonWidget extends AbstractWidget
         private Color outlineColor = Colors.CLEAR;
         private int outlineThickness = 1;
 
-        private BiConsumer<MouseButtonEvent, Boolean> onClick = (e, pressed) -> {
+        private BiConsumer<MouseClick, Boolean> onClick = (e, pressed) -> {
         };
 
         private Builder(int x, int y, String text)
@@ -387,7 +424,7 @@ public class ButtonWidget extends AbstractWidget
             return this;
         }
 
-        public Builder onClick(BiConsumer<MouseButtonEvent, Boolean> onClick)
+        public Builder onClick(BiConsumer<MouseClick, Boolean> onClick)
         {
             this.onClick = onClick;
             return this;
@@ -417,7 +454,7 @@ public class ButtonWidget extends AbstractWidget
             button.pressed = this.pressed;
 
             if (this.width > 0) button.setWidth(this.width);
-            if (this.height > 0) button.setHeight(this.height);
+            if (this.height > 0) button.height = this.height;
 
             return button;
         }

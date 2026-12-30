@@ -140,14 +140,14 @@ class ModConfigScreen extends Screen
 
     private void init_scrollboxes()
     {
-        final int top_left_cursor = topLeftScreenLabels.getLast().getButton().getY() + topLeftScreenLabels.getLast()
+        final int top_left_cursor = topLeftScreenLabels.get(LABELS_PER_CORNER - 1).getButton().getY() + topLeftScreenLabels.get(LABELS_PER_CORNER - 1)
                 .getButton()
                 .getHeight();
-        final int top_right_cursor = topRightScreenLabels.getLast().getButton().getY() + topRightScreenLabels.getLast()
+        final int top_right_cursor = topRightScreenLabels.get(LABELS_PER_CORNER - 1).getButton().getY() + topRightScreenLabels.get(LABELS_PER_CORNER - 1)
                 .getButton()
                 .getHeight();
-        final int bottom_left_cursor = bottomLeftScreenLabels.getLast().getButton().getY();
-        final int bottom_right_cursor = bottomRightScreenLabels.getLast().getButton().getY();
+        final int bottom_left_cursor = bottomLeftScreenLabels.get(LABELS_PER_CORNER - 1).getButton().getY();
+        final int bottom_right_cursor = bottomRightScreenLabels.get(LABELS_PER_CORNER - 1).getButton().getY();
 
         topLeftBox = ScrollBoxWidget.builder(
                         SCREEN_MARGIN + BUTTON_WIDTH + SCREEN_MARGIN,
@@ -194,7 +194,7 @@ class ModConfigScreen extends Screen
                 );
             }
             // hidden by default
-            box.visible = false;
+            box.setBoxVisible(false);
         }
 
         // assign boxes
@@ -246,7 +246,7 @@ class ModConfigScreen extends Screen
                 .build();
 
         creativeConfigButton.setWidth(buttonWidth);
-        creativeConfigButton.setHeight(buttonHeight);
+        creativeConfigButton.setButtonHeight(buttonHeight);
         creativeConfigButton.setOnClick((mouseButtonEvent, pressed) -> {
         });
 
@@ -259,7 +259,7 @@ class ModConfigScreen extends Screen
                 .toggleButton(false)
                 .build();
         doneButton.setWidth(buttonWidth);
-        doneButton.setHeight(buttonHeight);
+        doneButton.setButtonHeight(buttonHeight);
         doneButton.setOnClick((mouseButtonEvent, pressed) -> onClickDoneButton(doneButton));
 
         // Cancel button
@@ -271,7 +271,7 @@ class ModConfigScreen extends Screen
                 .toggleButton(false)
                 .build();
         cancelButton.setWidth(buttonWidth);
-        cancelButton.setHeight(buttonHeight);
+        cancelButton.setButtonHeight(buttonHeight);
         cancelButton.setOnClick((mouseButtonEvent, pressed) -> onClickCancelButton());
 
         this.addRenderableWidget(creativeConfigButton);
@@ -283,7 +283,11 @@ class ModConfigScreen extends Screen
     public void onClose()
     {
         PVPLabels.refreshHotbarKeys();
-        Minecraft.getInstance().setScreen(parent);
+//? if >=26.2 {
+        Minecraft.getInstance().gui.setScreen(parent);
+//?} else {
+        /*Minecraft.getInstance().setScreen(parent);
+*///?}
     }
 
     private void updateScreen()
@@ -436,7 +440,7 @@ class ModConfigScreen extends Screen
         // update selected clickedLabel
         selectedLabel.setLabelType(pressedLabel);
         selectedLabel.getButton().setPressed(false);
-        selectedLabel.getBox().visible = false;
+        selectedLabel.getBox().setBoxVisible(false);
 
         this.updateScreen();
     }
@@ -450,12 +454,12 @@ class ModConfigScreen extends Screen
             if (otherLabel != selectedLabel)
             {
                 otherLabel.getButton().setPressed(false);
-                otherLabel.getBox().visible = false;
+                otherLabel.getBox().setBoxVisible(false);
             }
         }
 
         // show current box
-        selectedLabel.getBox().visible = isPressed;
+        selectedLabel.getBox().setBoxVisible(isPressed);
 
         // unhighlight all buttons in box
         for (AbstractWidget widget : selectedLabel.getBox().getAllChildren())

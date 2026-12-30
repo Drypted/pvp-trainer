@@ -1,9 +1,9 @@
 package com.drypted.pvpTrainer.client.hudOverlay;
 
+import com.drypted.pvpTrainer.client.utils.GuiCompat;
 import com.drypted.pvpTrainer.client.utils.PVPAttackType;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -11,7 +11,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
@@ -35,7 +34,7 @@ public final class PVPAttackDetector
         if (showAttackTimer >= 0) showAttackTimer--;
     }
 
-    public static void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker)
+    public static void render(GuiGraphicsExtractor guiGraphics)
     {
         if (showAttackTimer > 0)
         {
@@ -54,7 +53,7 @@ public final class PVPAttackDetector
             int x = centerX + 4;
             int y = centerY - 8;
 
-            guiGraphics.renderItem(stack, x, y);
+            GuiCompat.renderItem(guiGraphics, stack, x, y);
         }
     }
 
@@ -101,7 +100,11 @@ public final class PVPAttackDetector
         // SWEEP
         else if (isSweep(player, isSprinting, isFalling))
         {
+//? if >=1.21.4 {
             double approximateSpeedSq = player.getKnownMovement().horizontalDistanceSqr();
+//?} else {
+            /*double approximateSpeedSq = player.getDeltaMovement().horizontalDistanceSqr();
+*///?}
             double maxSpeedForSweepAttack = (double) player.getSpeed() * (double) 2.5F;
             if (approximateSpeedSq < Mth.square(maxSpeedForSweepAttack))
             {
@@ -109,7 +112,7 @@ public final class PVPAttackDetector
             }
         }
         // AXE STUN
-        else if (heldItem.getItem() instanceof AxeItem && target instanceof LivingEntity livingTarget)
+        else if (heldItem.is(ItemTags.AXES) && target instanceof LivingEntity livingTarget)
         {
             if (livingTarget.isBlocking())
             {
@@ -147,6 +150,10 @@ public final class PVPAttackDetector
         {
             return false;
         }
+//? if >=1.20.5 {
         return heldItem.getItem() == Items.MACE && isFalling && player.fallDistance > 1.5;
+//?} else {
+        /*return false;
+*///?}
     }
 }

@@ -2,13 +2,14 @@ package com.drypted.pvpTrainer.client.config.gui;
 
 import com.drypted.pvpTrainer.client.utils.Color;
 import com.drypted.pvpTrainer.client.utils.Colors;
+//? if >=1.21.9 {
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
+//?}
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -47,7 +48,7 @@ public class ScrollBoxWidget extends AbstractWidget
         int contentY = margin;
         if (!children.isEmpty())
         {
-            WidgetEntry lastEntry = children.getLast();
+            WidgetEntry lastEntry = children.get(children.size() - 1);
             contentY = lastEntry.contentY + lastEntry.widget.getHeight() + spacing;
         }
         this.children.add(new WidgetEntry(widget, margin, contentY, id));
@@ -86,7 +87,26 @@ public class ScrollBoxWidget extends AbstractWidget
         children.removeIf(entry -> entry.widget == widget);
     }
 
+    public void setBoxVisible(boolean visible)
+    {
+//? if >=26.4 {
+        this.setVisible(visible);
+//?} else {
+        /*this.visible = visible;
+*///?}
+    }
+
     /* Scroll Logic */
+
+    private static int clampInt(int value, int min, int max)
+    {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static double clampDouble(double value, double min, double max)
+    {
+        return Math.max(min, Math.min(max, value));
+    }
 
     private int contentHeight()
     {
@@ -115,12 +135,22 @@ public class ScrollBoxWidget extends AbstractWidget
 
     private int scrollerHeight()
     {
-        return Mth.clamp((int) ((float) (height * height) / (float) contentHeight()), 32, height - 8);
+        return clampInt((int) ((float) (height * height) / (float) contentHeight()), 32, height - 8);
+    }
+
+    private int right()
+    {
+        return getX() + width;
+    }
+
+    private int bottom()
+    {
+        return getY() + height;
     }
 
     private int scrollBarX()
     {
-        return getRight() - SCROLLBAR_WIDTH;
+        return right() - SCROLLBAR_WIDTH;
     }
 
     private int scrollBarY()
@@ -130,18 +160,37 @@ public class ScrollBoxWidget extends AbstractWidget
 
     private void setScrollAmount(double amount)
     {
-        this.scrollAmount = Mth.clamp(amount, 0.0, (double) maxScrollAmount());
+        this.scrollAmount = clampDouble(amount, 0.0, (double) maxScrollAmount());
     }
 
     private boolean isOverScrollbar(double mouseX, double mouseY)
     {
-        return mouseX >= scrollBarX() && mouseX <= scrollBarX() + SCROLLBAR_WIDTH && mouseY >= getY() && mouseY < getBottom();
+        return mouseX >= scrollBarX() && mouseX <= scrollBarX() + SCROLLBAR_WIDTH && mouseY >= getY() && mouseY < bottom();
     }
 
     /* Render */
 
+//? if >=26.4 {
     @Override
-    protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta)
+    public void extractWidgetRenderState(GuiGraphicsExtractor g)
+    {
+        renderBox(g, g.mouseX(), g.mouseY(), 1.0f);
+    }
+//?} else if >=26.1 {
+    /*@Override
+    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta)
+    {
+        renderBox(g, mouseX, mouseY, delta);
+    }
+*///?} else {
+    /*@Override
+    public void renderWidget(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta)
+    {
+        renderBox(g, mouseX, mouseY, delta);
+    }
+*///?}
+
+    private void renderBox(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta)
     {
         layoutChildren();
 
@@ -161,11 +210,12 @@ public class ScrollBoxWidget extends AbstractWidget
 
         for (WidgetEntry e : children)
         {
-            e.widget.setPosition(getX() + e.contentX, getY() + e.contentY - scroll);
+            e.widget.setX(getX() + e.contentX);
+            e.widget.setY(getY() + e.contentY - scroll);
         }
     }
 
-    private void drawBackground(GuiGraphics g, int x1, int y1, int x2, int y2)
+    private void drawBackground(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2)
     {
         // Background
         g.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, bgColor.asInt());
@@ -177,7 +227,7 @@ public class ScrollBoxWidget extends AbstractWidget
         g.fill(x2 - 1, y1, x2, y2, outlineColor.asInt());
     }
 
-    private void drawChildren(GuiGraphics g, int mouseX, int mouseY, float delta, int x1, int y1, int x2, int y2)
+    private void drawChildren(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta, int x1, int y1, int x2, int y2)
     {
         // Clip
         g.enableScissor(x1 + 1, y1 + 1, x2 - 1, y2 - 1);
@@ -185,14 +235,24 @@ public class ScrollBoxWidget extends AbstractWidget
         for (WidgetEntry e : children)
         {
             AbstractWidget child = e.widget;
-            if (!child.visible) continue;
-            child.render(g, mouseX, mouseY, delta);
+//? if >=26.4 {
+            if (!child.isVisible()) continue;
+//?} else {
+            /*if (!child.visible) continue;
+*///?}
+//? if >=26.4 {
+            child.extractRenderState(g);
+//?} else if >=26.1 {
+            /*child.extractRenderState(g, mouseX, mouseY, delta);
+*///?} else {
+            /*child.render(g, mouseX, mouseY, delta);
+*///?}
         }
 
         g.disableScissor();
     }
 
-    private void renderCustomScrollbar(GuiGraphics g, int mouseX, int mouseY)
+    private void renderCustomScrollbar(GuiGraphicsExtractor g, int mouseX, int mouseY)
     {
         if (!scrollbarVisible())
         {
@@ -204,22 +264,37 @@ public class ScrollBoxWidget extends AbstractWidget
         int y = scrollBarY();
 
         // scrollbar background
-        g.fill(x, getY(), x + SCROLLBAR_WIDTH, getBottom(), scrollbarColor.asInt());
+        g.fill(x, getY(), x + SCROLLBAR_WIDTH, bottom(), scrollbarColor.asInt());
         // scroller
         g.fill(x, y, x + SCROLLBAR_WIDTH, y + h, scrollerColor.asInt());
         // line
-        g.fill(x, getY(), x + 1, getBottom(), outlineColor.asInt());
+        g.fill(x, getY(), x + 1, bottom(), outlineColor.asInt());
 
+//? if >=1.21.9 {
         if (isOverScrollbar(mouseX, mouseY))
         {
             g.requestCursor(this.scrolling ? CursorTypes.RESIZE_NS : CursorTypes.POINTING_HAND);
         }
+//?}
     }
 
     /* Input */
 
+//? if >=1.20.2 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY)
+    {
+        return handleScroll(scrollY);
+    }
+//?} else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY)
+    {
+        return handleScroll(scrollY);
+    }
+*///?}
+
+    private boolean handleScroll(double scrollY)
     {
         if (!visible)
         {
@@ -229,6 +304,7 @@ public class ScrollBoxWidget extends AbstractWidget
         return true;
     }
 
+//? if >=1.21.9 {
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick)
     {
@@ -252,23 +328,8 @@ public class ScrollBoxWidget extends AbstractWidget
     @Override
     public boolean mouseDragged(MouseButtonEvent mouseButtonEvent, double deltaX, double deltaY)
     {
-        if (scrolling)
+        if (handleDrag(mouseButtonEvent.y(), deltaY))
         {
-            if (mouseButtonEvent.y() < getY())
-            {
-                setScrollAmount(0.0);
-            }
-            else if (mouseButtonEvent.y() > getBottom())
-            {
-                setScrollAmount(maxScrollAmount());
-            }
-            else
-            {
-                double f = Math.max(1, maxScrollAmount());
-                int i = scrollerHeight();
-                double g = Math.max(1.0, f / (height - i));
-                setScrollAmount(scrollAmount + deltaY * g);
-            }
             return true;
         }
 
@@ -285,6 +346,75 @@ public class ScrollBoxWidget extends AbstractWidget
             entry.widget.mouseReleased(e);
         }
         return false;
+    }
+//?} else {
+    /*@Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button)
+    {
+        // Check scrollbar first
+        if (scrollbarVisible() && isValidClickButton(button) && isOverScrollbar(mouseX, mouseY))
+        {
+            this.scrolling = true;
+            return true;
+        }
+
+        // Check children (in reverse order for proper z-order)
+        for (int i = children.size() - 1; i >= 0; i--)
+        {
+            AbstractWidget w = children.get(i).widget;
+            if (w.mouseClicked(mouseX, mouseY, button)) return true;
+        }
+
+        return false;
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY)
+    {
+        if (handleDrag(mouseY, deltaY))
+        {
+            return true;
+        }
+
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button)
+    {
+        this.scrolling = false;
+
+        for (WidgetEntry entry : children)
+        {
+            entry.widget.mouseReleased(mouseX, mouseY, button);
+        }
+        return false;
+    }
+*///?}
+
+    private boolean handleDrag(double mouseY, double deltaY)
+    {
+        if (!scrolling)
+        {
+            return false;
+        }
+
+        if (mouseY < getY())
+        {
+            setScrollAmount(0.0);
+        }
+        else if (mouseY > bottom())
+        {
+            setScrollAmount(maxScrollAmount());
+        }
+        else
+        {
+            double f = Math.max(1, maxScrollAmount());
+            int i = scrollerHeight();
+            double g = Math.max(1.0, f / (height - i));
+            setScrollAmount(scrollAmount + deltaY * g);
+        }
+        return true;
     }
 
     @Override

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "pvp-trainer",
+  "id": "${id}",
   "version": "${version}",
-  "name": "PVP Trainer",
+  "name": "${name}",
   "description": "A mod that helps you in PVP Training",
   "authors": [
     "Drypted"
@@ -16,9 +16,6 @@
   "icon": "assets/pvp-trainer/icon.png",
   "environment": "client",
   "entrypoints": {
-    "fabric-datagen": [
-      "com.drypted.pvpTrainer.client.PvpTrainerDataGenerator"
-    ],
     "client": [
       "com.drypted.pvpTrainer.client.PvpTrainerClient"
     ],
@@ -37,9 +34,9 @@
     }
   ],
   "depends": {
-    "fabricloader": ">=${loader_version}",
-    "fabric": "*",
-    "minecraft": ">=1.21.8",
+    "fabricloader": ">=${loader}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft}",
     "cloth-config": "*"
   },
   "suggests": {

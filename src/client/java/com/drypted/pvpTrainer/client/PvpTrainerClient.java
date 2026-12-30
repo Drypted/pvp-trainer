@@ -8,9 +8,18 @@ import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+//? if >=1.21.6 {
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+//?} else {
+/*import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+*///?}
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if >=1.21.11 {
+import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +30,13 @@ public class PvpTrainerClient implements ClientModInitializer
     public static final String MOD_ID = "pvp-trainer";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     // render layer
-    public static final ResourceLocation RENDER_LAYER = ResourceLocation.fromNamespaceAndPath(MOD_ID, "pvp-trainer-layer");
+//? if >=1.21.11 {
+    public static final Identifier RENDER_LAYER = Identifier.fromNamespaceAndPath(MOD_ID, "pvp-trainer-layer");
+//?} else if >=1.21 {
+    /*public static final ResourceLocation RENDER_LAYER = ResourceLocation.fromNamespaceAndPath(MOD_ID, "pvp-trainer-layer");
+*///?} else {
+    /*public static final ResourceLocation RENDER_LAYER = new ResourceLocation(MOD_ID, "pvp-trainer-layer");
+*///?}
     // config
     public static ModConfig CONFIG;
     public static Minecraft CLIENT;
@@ -51,13 +66,19 @@ public class PvpTrainerClient implements ClientModInitializer
         });
 
         // render screens
-        HudElementRegistry.addLast(
-                RENDER_LAYER, //
-                (guiGraphics, deltaTracker) -> {
-                    PVPLabels.render(guiGraphics, deltaTracker);
-                    PVPAttackDetector.render(guiGraphics, deltaTracker);
-                }
-        );
+//? if >=26.4 {
+        HudElementRegistry.addLast(RENDER_LAYER, guiGraphics -> renderHud(guiGraphics));
+//?} else if >=1.21.6 {
+        /*HudElementRegistry.addLast(RENDER_LAYER, (guiGraphics, deltaTracker) -> renderHud(guiGraphics));
+*///?} else {
+        /*HudRenderCallback.EVENT.register((guiGraphics, deltaTracker) -> renderHud(guiGraphics));
+*///?}
+    }
+
+    private static void renderHud(GuiGraphicsExtractor guiGraphics)
+    {
+        PVPLabels.render(guiGraphics);
+        PVPAttackDetector.render(guiGraphics);
     }
 
     public static void saveConfig()

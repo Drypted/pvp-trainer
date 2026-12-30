@@ -28,7 +28,11 @@ public enum PVPAttackType
     // axe
     STUN_ATTACK(Items.SHIELD),
     // mace
+//? if >=1.20.5 {
     MACE_ATTACK(Items.MACE);
+//?} else {
+    /*MACE_ATTACK(Items.AIR);
+*///?}
 
     private final Item icon;
 

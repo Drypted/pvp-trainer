@@ -1,11 +1,11 @@
 package com.drypted.pvpTrainer.client.config.gui;
 
 import com.drypted.pvpTrainer.client.utils.Color;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class RenderUtils
 {
-    public static void fillRectangle(GuiGraphics g, int startPosX, int startPosY, int endPosX, int endPosY, boolean isRounded, int outlineThickness, boolean renderOutline, Color backgroundColor, Color outlineColor)
+    public static void fillRectangle(GuiGraphicsExtractor g, int startPosX, int startPosY, int endPosX, int endPosY, boolean isRounded, int outlineThickness, boolean renderOutline, Color backgroundColor, Color outlineColor)
     {
         outlineThickness = Math.max(0, outlineThickness);
 
