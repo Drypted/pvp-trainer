@@ -111,7 +111,8 @@ function getVersions(properties) {
 
 async function modrinthRequest(token, method, endpoint, body) {
   const headers = { "User-Agent": "pvp-trainer-publisher/1.0 (https://github.com/Drypted/pvp-trainer)" };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  // Modrinth personal access tokens use the raw token in the Authorization header (no "Bearer" prefix)
+  if (token) headers.Authorization = token;
   const res = await fetch(`https://api.modrinth.com/v2${endpoint}`, { method, headers, body });
   const text = await res.text();
   let json = null;
@@ -128,20 +129,21 @@ async function modrinthRequest(token, method, endpoint, body) {
 
 async function resolveModrinthIds(token) {
   const ids = {};
+  // These are public endpoints; do not send the token so scope-restricted tokens still work.
   for (const [key, slug] of Object.entries({
     project: MODRINTH_SLUG,
     fabricApi: "fabric-api",
     clothConfig: "cloth-config",
     modMenu: "modmenu",
   })) {
-    const project = await modrinthRequest(token, "GET", `/project/${slug}`);
+    const project = await modrinthRequest(null, "GET", `/project/${slug}`);
     ids[key] = project.id;
   }
   return ids;
 }
 
-async function existingModrinthVersions(token, projectId) {
-  const versions = await modrinthRequest(token, "GET", `/project/${projectId}/version`);
+async function existingModrinthVersions(projectId) {
+  const versions = await modrinthRequest(null, "GET", `/project/${projectId}/version`);
   return new Set(versions.map((v) => v.version_number));
 }
 
@@ -176,6 +178,8 @@ async function publishModrinth(args, meta, ids, existing) {
     version_type: args.type,
     loaders: ["fabric"],
     featured: false,
+    file_parts: ["file"],
+    primary_file: "file",
     dependencies: [
       { project_id: ids.fabricApi, dependency_type: "required" },
       { project_id: ids.clothConfig, dependency_type: "required" },
@@ -284,7 +288,7 @@ async function main() {
   if (!args.dryRun && args.modrinth) {
     try {
       ids = await resolveModrinthIds(args.modrinth);
-      existing = await existingModrinthVersions(args.modrinth, ids.project);
+      existing = await existingModrinthVersions(ids.project);
     } catch (error) {
       modrinthError = error.message;
       console.error(`Modrinth setup failed, skipping Modrinth: ${error.message}`);
