@@ -37,8 +37,19 @@ function parseArgs(argv) {
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--modrinth") args.modrinth = argv[++i] || "";
-    else if (arg === "--curseforge") args.curseforge = argv[++i] || "";
+    if (arg === "--modrinth") {
+      const value = argv[i + 1];
+      if (value && !value.startsWith("--")) {
+        args.modrinth = value;
+        i++;
+      }
+    } else if (arg === "--curseforge") {
+      const value = argv[i + 1];
+      if (value && !value.startsWith("--")) {
+        args.curseforge = value;
+        i++;
+      }
+    }
     else if (arg === "--dry-run") args.dryRun = true;
     else if (arg === "--force") args.force = true;
     else if (arg === "--only") args.only = argv[++i] || null;
@@ -191,12 +202,13 @@ async function publishCurseForge(args, meta) {
     changelog,
     changelogType: "markdown",
     displayName,
-    gameVersions: [...mcReleases, "Fabric"],
+    // CurseForge accepts game version names; the numeric ids differ per game.
+    gameVersionNames: [...mcReleases, "Fabric", "Client"],
     releaseType: args.type,
   };
 
   if (args.dryRun) {
-    console.log(`  [CurseForge] would upload ${path.basename(jarPath)} as ${displayName} (${metadata.gameVersions.join(", ")})`);
+    console.log(`  [CurseForge] would upload ${path.basename(jarPath)} as ${displayName} (${metadata.gameVersionNames.join(", ")})`);
     return { ok: true };
   }
 
@@ -205,7 +217,7 @@ async function publishCurseForge(args, meta) {
   form.append("file", new Blob([fs.readFileSync(jarPath)]), path.basename(jarPath));
 
   const res = await fetch(
-    `https://minecraft.curseforge.com/api/v1/projects/${CURSEFORGE_PROJECT_ID}/upload-file`,
+    `https://minecraft.curseforge.com/api/projects/${CURSEFORGE_PROJECT_ID}/upload-file`,
     {
       method: "POST",
       headers: {
