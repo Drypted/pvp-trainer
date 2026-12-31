@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "pvp-trainer-selftest",
+  "version": "1.0.0",
+  "name": "PVP Trainer Self Test",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "com.drypted.pvpTrainer.selftest.PvpTrainerSelfTest"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-client-gametest-api-v1": "*",
+    "pvp-trainer": "*"
+  }
+}

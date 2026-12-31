@@ -26,8 +26,8 @@ public final class PVPLabels
     private static final EnumMap<ModConfig.LabelCorner, Integer> labelsStackOffset = new EnumMap<>(ModConfig.LabelCorner.class);
     // hotbar keybinds
     private static final String[] hotbarKeybinds = new String[9];
-    private static String lastPressedKey;
-    private static String moveState;
+    private static String lastPressedKey = "";
+    private static String moveState = "";
     // pitch angle
     private static float lastPitch = Float.NaN;
     private static String cachedPitch = "";
@@ -41,12 +41,7 @@ public final class PVPLabels
     public static void tick(Minecraft client)
     {
         // poll current key once every tick
-//? if >=1.21.9 {
-        long window = client.getWindow().handle();
-//?} else {
-        /*long window = client.getWindow().getWindow();
-*///?}
-        refreshLastKey(window);
+        refreshLastKey(client);
 
         LocalPlayer player = client.player;
         if (player == null) return;
@@ -78,17 +73,17 @@ public final class PVPLabels
 
         labelsStackOffset.clear();
 
-        if (CONFIG.moveStateLabelConfig.enabled)
+        if (CONFIG.moveStateLabelConfig.enabled && CONFIG.moveStateLabelConfig.corner != ModConfig.LabelCorner.NONE)
         {
             drawLabel(context, moveState, CONFIG.moveStateLabelConfig);
         }
 
-        if (CONFIG.pressedKeyLabelConfig.enabled)
+        if (CONFIG.pressedKeyLabelConfig.enabled && CONFIG.pressedKeyLabelConfig.corner != ModConfig.LabelCorner.NONE)
         {
             drawLabel(context, lastPressedKey, CONFIG.pressedKeyLabelConfig);
         }
 
-        if (CONFIG.pitchAngleLabelConfig.enabled)
+        if (CONFIG.pitchAngleLabelConfig.enabled && CONFIG.pitchAngleLabelConfig.corner != ModConfig.LabelCorner.NONE)
         {
             drawLabel(context, getPitchText(player.getXRot()), CONFIG.pitchAngleLabelConfig);
         }
@@ -100,7 +95,7 @@ public final class PVPLabels
         }
     }
 
-    private static void refreshLastKey(long window)
+    private static void refreshLastKey(Minecraft client)
     {
 //? if >=26.3 {
         // Keyboard Buttons (SDL scancodes)
@@ -132,11 +127,40 @@ public final class PVPLabels
         }
 
         lastPressedKey = "";
-//?} else {
+//?} else if >=1.21.9 {
         /*// Keyboard Buttons
         for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++)
         {
-            if (GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS)
+            if (InputConstants.isKeyDown(client.getWindow(), key))
+            {
+                InputConstants.Key mcKey = InputConstants.Type.KEYSYM.getOrCreate(key);
+                lastPressedKey = mcKey.getDisplayName().getString();
+                return;
+            }
+        }
+
+        // Check mouse buttons
+        if (CONFIG.detectMouseButtons)
+        {
+            long window = client.getWindow().handle();
+            for (int button = GLFW.GLFW_MOUSE_BUTTON_1; button <= GLFW.GLFW_MOUSE_BUTTON_LAST; button++)
+            {
+                if (GLFW.glfwGetMouseButton(window, button) == GLFW.GLFW_PRESS)
+                {
+                    lastPressedKey = "Mouse " + button;
+                    return;
+                }
+            }
+        }
+
+        lastPressedKey = "";
+*///?} else {
+        /*long window = client.getWindow().getWindow();
+
+        // Keyboard Buttons
+        for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++)
+        {
+            if (InputConstants.isKeyDown(window, key))
             {
                 InputConstants.Key mcKey = InputConstants.Type.KEYSYM.getOrCreate(key);
                 lastPressedKey = mcKey.getDisplayName().getString();
@@ -182,8 +206,26 @@ public final class PVPLabels
         }
     }
 
+    public static String getLastPressedKey()
+    {
+        return lastPressedKey;
+    }
+
+    public static String getMoveState()
+    {
+        return moveState;
+    }
+
+    public static String getHotbarKeybind(int index)
+    {
+        return hotbarKeybinds[index];
+    }
+
     private static void drawLabel(GuiGraphicsExtractor context, String text, ModConfig.LabelConfig labelConfig)
     {
+        // A label can be disabled by assigning it to the NONE corner from the config screen
+        if (labelConfig.corner == ModConfig.LabelCorner.NONE) return;
+
         int offset = labelsStackOffset.getOrDefault(labelConfig.corner, 0);
 
         int margin = labelConfig.margin;

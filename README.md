@@ -95,6 +95,17 @@ The project uses Stonecutter with one Gradle subproject per supported Minecraft 
 
 Built jars are placed in `build/libs/<minecraft-version>/`.
 
+### Self-testing
+
+Client self-tests use Fabric's client gametest framework and are enabled for `1.21.4` and `26.4.1`:
+
+```bash
+./gradlew :1.21.4:runClientGameTest
+./gradlew :26.4.1:runClientGameTest
+```
+
+They create a singleplayer world, exercise pressed-key detection, sprint/sneak state, pitch display, attack detection (hits a zombie), and the config screen (open, dropdown, cancel/done), and store screenshots under `versions/<version>/build/run/clientGameTest/screenshots/`.
+
 ### Publishing
 
 To publish every built jar to Modrinth and CurseForge:

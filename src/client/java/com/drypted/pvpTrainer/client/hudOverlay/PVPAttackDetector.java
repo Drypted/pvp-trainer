@@ -29,6 +29,11 @@ public final class PVPAttackDetector
     {
     }
 
+    public static PVPAttackType getAttackType()
+    {
+        return attackType;
+    }
+
     public static void tick(Minecraft client)
     {
         if (showAttackTimer >= 0) showAttackTimer--;

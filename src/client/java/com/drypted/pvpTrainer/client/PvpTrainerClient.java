@@ -10,7 +10,10 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 //? if >=1.21.6 {
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-//?} else {
+//?} else if >=1.21.4 {
+/*import net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer;
+*///?} else {
 /*import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 *///?}
 import net.minecraft.client.Minecraft;
@@ -70,6 +73,11 @@ public class PvpTrainerClient implements ClientModInitializer
         HudElementRegistry.addLast(RENDER_LAYER, guiGraphics -> renderHud(guiGraphics));
 //?} else if >=1.21.6 {
         /*HudElementRegistry.addLast(RENDER_LAYER, (guiGraphics, deltaTracker) -> renderHud(guiGraphics));
+*///?} else if >=1.21.4 {
+        /*// 1.21.4-1.21.5 render the HUD through vanilla's LayeredDraw; attach after the last vanilla layer
+        // so the overlay is drawn on top of the hotbar.
+        HudLayerRegistrationCallback.EVENT.register(layeredDrawer -> layeredDrawer.attachLayerAfter(
+                IdentifiedLayer.SUBTITLES, RENDER_LAYER, (guiGraphics, deltaTracker) -> renderHud(guiGraphics)));
 *///?} else {
         /*HudRenderCallback.EVENT.register((guiGraphics, deltaTracker) -> renderHud(guiGraphics));
 *///?}

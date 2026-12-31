@@ -96,6 +96,15 @@ public class ScrollBoxWidget extends AbstractWidget
 *///?}
     }
 
+    public boolean isBoxVisible()
+    {
+//? if >=26.4 {
+        return this.isVisible();
+//?} else {
+        /*return this.visible;
+*///?}
+    }
+
     /* Scroll Logic */
 
     private static int clampInt(int value, int min, int max)

@@ -43,7 +43,7 @@ public class PVPRendererUtils
         // ignore alpha value
         fgColor.makeOpaque();
 
-        if (text.isEmpty()) return;
+        if (text == null || text.isEmpty()) return;
 
         int textW = FONT.width(text);
         int textH = FONT.lineHeight;

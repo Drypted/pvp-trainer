@@ -58,6 +58,27 @@ dependencies {
     modRuntimeOnly("maven.modrinth:modmenu:${sc.properties["deps.modmenu"]}")
 }
 
+// Fabric's client gametest framework is only available for 1.21.4+.
+// Enable it on the versions used for the self-test.
+if (sc.current.version == "1.21.4" || sc.current.version == "26.4.1") {
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = "pvp-trainer-selftest"
+            enableGameTests = false
+            enableClientGameTests = true
+            eula = true
+        }
+    }
+
+    dependencies {
+        // The client gametest module is not bundled in the fabric-api jar.
+        // Adding it through modImplementation makes Loom remap it for obfuscated versions;
+        // the gametest source set inherits the main/client classpath.
+        modImplementation(fabricApi.module("fabric-client-gametest-api-v1", sc.properties["deps.fabric_api"]))
+    }
+}
+
 java {
     withSourcesJar()
     targetCompatibility = requiredJava
