@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Player;
 /*import org.lwjgl.glfw.GLFW;
 *///?} else {
 import org.lwjgl.sdl.SDLMouse;
-import java.nio.FloatBuffer;
+import org.lwjgl.system.MemoryStack;
 //?}
 
 import java.util.EnumMap;
@@ -117,13 +117,16 @@ public final class PVPLabels
         // Check mouse buttons
         if (CONFIG.detectMouseButtons)
         {
-            int state = SDLMouse.SDL_GetMouseState((FloatBuffer) null, (FloatBuffer) null);
-            for (int button = 1; button <= 5; button++)
+            try (MemoryStack stack = MemoryStack.stackPush())
             {
-                if ((state & (1 << (button - 1))) != 0)
+                int state = SDLMouse.SDL_GetMouseState(stack.mallocFloat(1), stack.mallocFloat(1));
+                for (int button = 1; button <= 5; button++)
                 {
-                    lastPressedKey = "Mouse " + (button - 1);
-                    return;
+                    if ((state & (1 << (button - 1))) != 0)
+                    {
+                        lastPressedKey = "Mouse " + (button - 1);
+                        return;
+                    }
                 }
             }
         }

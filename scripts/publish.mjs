@@ -268,9 +268,15 @@ async function main() {
 
   let ids = null;
   let existing = new Set();
+  let modrinthError = null;
   if (!args.dryRun && args.modrinth) {
-    ids = await resolveModrinthIds(args.modrinth);
-    existing = await existingModrinthVersions(args.modrinth, ids.project);
+    try {
+      ids = await resolveModrinthIds(args.modrinth);
+      existing = await existingModrinthVersions(args.modrinth, ids.project);
+    } catch (error) {
+      modrinthError = error.message;
+      console.error(`Modrinth setup failed, skipping Modrinth: ${error.message}`);
+    }
   }
 
   const results = [];
@@ -282,8 +288,10 @@ async function main() {
       try {
         if (args.dryRun) {
           entry.modrinth = await publishModrinth(args, meta, null, existing);
-        } else if (args.modrinth) {
+        } else if (args.modrinth && ids) {
           entry.modrinth = await publishModrinth(args, meta, ids, existing);
+        } else if (modrinthError) {
+          entry.modrinth = { error: modrinthError };
         }
       } catch (error) {
         console.error(`  [Modrinth] FAILED: ${error.message}`);
